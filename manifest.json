@@ -1,0 +1,1 @@
+{"name": "Качалка RPG", "short_name": "Качалка", "start_url": "./", "display": "standalone", "background_color": "#161c24", "theme_color": "#161c24", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Качалка RPG</title>
+<meta name="claude:search" content="Трекер тренировок в стиле ролевой игры на русском: визиты в зал, подходы, личные рекорды, уровни, опыт и недельные задания. Опыт показан штангой, на которую добавляются диски. Gym tracker RPG.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#e9ecef;--card:#fff;--ink:#1b2430;--mut:#5d6978;--line:#cfd5dc;--acc:#1f5fd0;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161c24;--card:#212a35;--ink:#eef1f4;--mut:#9ba7b6;--line:#364252;--acc:#5b93f5;--on:#0d1520}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161c24;--card:#212a35;--ink:#eef1f4;--mut:#9ba7b6;--line:#364252;--acc:#5b93f5;--on:#0d1520}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1,h2{font-family:'Russo One',Impact,sans-serif;font-weight:400;margin:0}
+h1{font-size:2.4rem}h2{font-size:1.15rem;margin:24px 0 8px}
+p{margin:4px 0}.mut,small{color:var(--mut)}
+.box{background:var(--card);border-radius:10px;padding:12px;margin-bottom:8px}
+#bar{display:flex;align-items:center;height:64px;gap:3px;margin:8px 0;background:linear-gradient(var(--mut),var(--mut)) center/100% 6px no-repeat}
+#bar i{width:12px;border-radius:3px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;min-width:0}
+button{background:var(--acc);color:var(--on);border:0;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;margin-top:8px}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.x{width:auto;background:none;color:var(--mut);padding:4px 8px}
+progress{width:100%;height:8px;accent-color:var(--acc)}
+#msg{min-height:1.5em;font-weight:600;color:var(--acc)}
+html,body{height:100%}
+main{height:100%;display:flex;flex-direction:column;padding:8px 0 0}
+main>h1,main>p,main>#bar{margin-left:16px;margin-right:16px}
+h1{font-size:1.7rem}#bar{height:42px;flex:none;margin-top:4px;margin-bottom:4px}
+nav{display:flex;gap:6px;padding:4px 10px}
+nav button{background:none;color:var(--mut);padding:8px 2px;border-bottom:3px solid transparent;border-radius:0;font-size:.85rem}
+nav button.on{color:var(--ink);border-color:var(--acc)}
+#pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+section{flex:0 0 100%;min-width:0;overflow-y:auto;padding:8px 16px 32px;scroll-snap-align:start;scroll-snap-stop:always}
+section h2:first-child{margin-top:4px}
+/* зал: резиновый пол, диски, мел */
+body{background:var(--bg) radial-gradient(var(--line) 1px,transparent 1.5px) 0 0/11px 11px}
+main{position:relative;z-index:0}
+main::before,main::after{content:"";position:fixed;z-index:-1;width:320px;height:320px;border-radius:50%;opacity:.13;pointer-events:none;background:radial-gradient(circle,transparent 0 24px,currentColor 25px 44px,transparent 45px 96px,currentColor 97px 104px,transparent 105px 112px,currentColor 113px 160px,transparent 161px)}
+main::before{color:#d33a32;top:-110px;right:-130px}
+main::after{color:#1f5fd0;bottom:-120px;left:-140px}
+h1,h2,h3,nav button{text-transform:uppercase;letter-spacing:.04em;font-family:'Russo One',Impact,sans-serif;font-weight:400}
+h1{font-style:italic;font-size:2rem}
+h2::after{content:"";display:block;width:56px;height:6px;margin-top:4px;background:repeating-linear-gradient(115deg,#e6ad17 0 7px,#1b2430 7px 13px)}
+.box{border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:4px 14px 4px 14px;box-shadow:0 4px 10px #0002}
+.box:nth-child(4n+2){border-left-color:#d33a32}.box:nth-child(4n+3){border-left-color:#e6ad17}.box:nth-child(4n){border-left-color:#2c9150}
+button:not(.x):not(nav button):not(#grid button){background:linear-gradient(#2a6fe0,#184ca8);color:#fff;box-shadow:0 4px 0 #10336f;text-transform:uppercase;letter-spacing:.03em}
+button:not(.x):not(nav button):active{transform:translateY(3px);box-shadow:none}
+#visit{background:linear-gradient(#e0473f,#b0241d)!important;box-shadow:0 4px 0 #731511!important;font-size:1.05rem}
+nav button{font-size:.72rem}
+#bar{position:relative;justify-content:center;gap:2px;height:56px;background:linear-gradient(#eef1f4,#8b95a3 50%,#4d5766) center/100% 8px no-repeat}
+#bar i{flex:none;width:11px;box-shadow:inset 3px 0 0 #ffffff55,inset -3px 0 0 #00000044}
+#bar b{flex:none;width:7px;height:20px;border-radius:2px;background:linear-gradient(#eef1f4,#6b7585)}
+#bar span{flex:0 1 90px;height:14px;background:repeating-linear-gradient(90deg,#8b95a3 0 2px,#4d5766 2px 4px)}
+progress{appearance:none;-webkit-appearance:none;height:12px;border:0;border-radius:6px;overflow:hidden;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:repeating-linear-gradient(115deg,#e0473f 0 8px,#b0241d 8px 16px)}
+progress::-moz-progress-bar{background:#d33a32}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Качалка">
+</head>
+<body>
+<main>
+<p id="today" style="font-weight:600;color:var(--acc)"></p>
+<h1 id="lvl">Уровень 1</h1>
+<p id="rank" class="mut"></p>
+<div id="bar" role="img"></div>
+<p id="xp"></p>
+<p id="msg" aria-live="polite">Загружаю…</p>
+<nav><button>Зал</button><button>Цели</button><button>Рекорды</button><button>Календарь</button><button>Герой</button></nav>
+<div id="pages"><section aria-label="Зал">
+<button id="visit" disabled>Я сегодня в зале (+50 XP)</button>
+
+<h2>Записать подход</h2>
+<div class="box">
+<select id="ex" aria-label="Упражнение"></select>
+<div class="row"><input id="w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Вес, кг" aria-label="Вес, кг"><input id="r" type="number" inputmode="numeric" min="1" placeholder="Повторы" aria-label="Повторы"></div>
+<div class="row"><button id="add" disabled>Записать подход</button></div>
+<div class="row"><input id="new" placeholder="Своё упражнение" aria-label="Своё упражнение"><button id="addEx" disabled>Добавить</button></div>
+<div class="row"><select id="newg" aria-label="Группа"><option value="0">Грудь и трицепс</option><option value="1">Спина и бицепс</option><option value="2">Ноги и плечи</option><option value="3">Кардио и пресс</option><option value="4">Свои</option></select></div>
+<details style="margin-top:10px"><summary>Изменить упражнение</summary>
+<div class="row"><select id="ed" aria-label="Какое упражнение"></select></div>
+<div class="row"><input id="edn" aria-label="Название"></div>
+<div class="row"><select id="edg" aria-label="Группа"><option value="0">Грудь и трицепс</option><option value="1">Спина и бицепс</option><option value="2">Ноги и плечи</option><option value="3">Кардио и пресс</option><option value="4">Свои</option></select><button id="edsave" disabled>Сохранить</button></div></details>
+<p><small>Для упражнений без веса оставьте вес пустым.</small></p>
+</div>
+
+<h2>Шаги и кардио</h2>
+<div class="box"><p id="stv"></p><progress id="stp" max="8000" value="0"></progress><p><small id="stn"></small></p><button id="delSt" class="x" hidden>Убрать шаги за сегодня</button>
+<div class="row"><input id="st" type="number" inputmode="numeric" min="0" placeholder="Шагов за сегодня" aria-label="Шагов за сегодня"><button id="addSt" disabled>Сохранить шаги</button></div>
+<div class="row"><select id="ck" aria-label="Вид кардио"><option>Беговая дорожка</option><option>Эллипс</option><option>Велотренажёр</option><option>Гребля</option><option>Скакалка</option><option>Интервалы</option></select></div>
+<div class="row"><input id="c" type="number" inputmode="numeric" min="1" placeholder="Кардио, минут" aria-label="Кардио, минут"><button id="addC" disabled>Записать кардио</button></div></div>
+</section>
+<section aria-label="Цели">
+<h2>Обязательное на неделю</h2><div id="must"></div>
+<h2>Задания недели</h2><div id="quests"></div>
+<h2>Цели на месяц</h2><div id="month"></div>
+</section>
+<section aria-label="Рекорды">
+<h2>Рекорды</h2><div id="records"></div>
+</section>
+<section aria-label="Календарь">
+<h2>Календарь</h2>
+<div class="box"><div class="line"><button id="prev" class="x" aria-label="Предыдущий месяц">‹</button><b id="mname"></b><button id="next" class="x" aria-label="Следующий месяц">›</button></div>
+<div id="grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:8px 0"></div>
+<div id="dayinfo"></div></div>
+<h2>История</h2><div id="log"></div>
+<h2>Резервная копия</h2>
+<div class="box"><textarea id="bk" rows="4" aria-label="Текст копии" placeholder="Здесь появится копия. Для восстановления вставьте её сюда." style="width:100%;font:13px monospace;background:var(--card);color:var(--ink);user-select:text"></textarea>
+<div class="row"><button id="exp" disabled>Скопировать</button><button id="imp" disabled>Восстановить</button></div></div>
+</section>
+<section aria-label="Герой"><div class="box"><svg id="hero" viewBox="0 0 200 300" style="display:block;width:100%;max-width:300px;margin:auto" role="img" aria-label="Персонаж"></svg></div><div id="mus"></div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const W0={'Жим лёжа':70,'Грудь уебанский':15,'Хаммер':30,'Разведение':40,'Грудь с гантелями':20,'Французский':18,'Трицепс':40,'Спина на руки':35,'Спина тренажёр':45,'Бицепс':12.5,'Бицепс гриф':7.5,'Плечи гантели':20,'Плечи Хаммер':10,'Плечи гриф':20,'Плечи тренажёр':40};
+const BASE=[...Object.keys(W0),'Ноги: разведение в стороны','Подтягивания с весом','Боковые мышцы пресса'];
+const G=[['Грудь и трицепс',['Жим лёжа','Грудь уебанский','Хаммер','Разведение','Грудь с гантелями','Французский','Трицепс']],['Спина и бицепс',['Спина на руки','Спина тренажёр','Подтягивания с весом','Бицепс','Бицепс гриф']],['Ноги и плечи',['Ноги: разведение в стороны','Плечи гантели','Плечи Хаммер','Плечи гриф','Плечи тренажёр','Приседания','Жим ногами']],['Кардио и пресс',['Боковые мышцы пресса','Скручивания','Планка (секунды)']]];
+const MUST=[['Грудь и трицепс',[['Жим лёжа',3],['Трицепс',3]]],['Спина и бицепс',[['Подтягивания с весом',3],['Бицепс',3]]],['Ноги и плечи',[['Приседания',3],['Плечи гантели',3]]],['Кардио и пресс',[['Кардио от 40 минут',2,40],['Скакалка или интервалы от 15 минут',1,15,['Скакалка','Интервалы']],['Скручивания',3],['Планка (секунды)',3]]]];
+const done=(es,[name,need,min,kinds])=>Math.min(need,es.filter(e=>min?e.c>=min&&(!kinds||kinds.includes(e.k)):e.ex===name).length);
+const nm=x=>S.names[x]||x;
+const gi=x=>{if(S.grp[x]!=null)return S.grp[x];const i=G.findIndex(g=>g[1].includes(x));return i<0?4:i};
+const allEx=()=>[...new Set([...G.flatMap(g=>g[1]),...S.custom])];
+const groups=()=>[...G.map(g=>g[0]),'Свои'].map((t,i)=>[t,allEx().filter(x=>gi(x)===i)]);
+const step=w=>w>=30?2.5:w>=15?2:1.25;
+const mon=t=>{const m=day(t).slice(0,7);return m==='2026-12'?'2027-01':m};
+let S={custom:[],log:[],steps:{},weight:{},names:{},grp:{}},ref=null,ready=false,saving=Promise.resolve();
+const day=t=>{const d=new Date(t);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const week=t=>{const d=new Date(day(t)+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
+const score=e=>e.w?e.w*(1+e.r/30):e.r;
+const Q=[['Сходить в зал 3 раза',3,150,'v'],['Сделать 30 подходов',30,100,'s'],['Побить 2 рекорда',2,200,'p'],['Кардио по 40 минут, 2 раза',2,120,'c']];
+
+function calc(){
+ let xp=0;const best={},weeks={},months={};
+ for(const n in W0)best[n]={e:{w:W0[n],r:null},lvl:1,first:W0[n]};
+ const month=k=>months[k]||(months[k]={days:new Set(),c:0,done:{},target:Object.fromEntries(Object.entries(best).filter(([,b])=>b.e.w).map(([n,b])=>[n,b.e.w+step(b.e.w)]))});
+ for(const e of [...S.log].sort((a,b)=>a.t-b.t)){
+  const k=week(e.t),W=weeks[k]||(weeks[k]={days:new Set(),s:0,p:0,c:0,done:[]}),M=month(mon(e.t));
+  if(e.c){xp+=e.c;if(e.c>=40){W.c++;M.c++}}
+  else{
+   W.days.add(day(e.t));M.days.add(day(e.t));
+   if(!e.ex)xp+=50;else{
+    xp+=10;W.s++;
+    const key=e.ex+(e.w||W0[e.ex]?'':' (без веса)'),b=best[key],v=e.w||e.r;
+    e.pr=false;
+    if(!b)best[key]={e,lvl:1,first:v};
+    else{const old=b.e.w||b.e.r;
+     if(v>old||(e.w&&v===old&&b.e.r!=null&&e.r>b.e.r)){b.e=e;b.lvl++;xp+=100;W.p++;e.pr=true}
+     else if(v===old&&b.e.r==null)b.e=e;
+    }
+    if(M.target[key]&&e.w>=M.target[key]&&!M.done[key]){M.done[key]=1;xp+=150}
+   }
+  }
+  const val={v:W.days.size,s:W.s,p:W.p,c:W.c};
+  Q.forEach((q,i)=>{if(!W.done[i]&&val[q[3]]>=q[1]){W.done[i]=1;xp+=q[2]}});
+ }
+ for(const k in weeks){const es=S.log.filter(e=>week(e.t)===k);for(const g of MUST)for(const m of g[1])if(done(es,m)>=m[1])xp+=50}
+ const now=month(mon(Date.now()));
+ for(const k in months){if(months[k].days.size>=12)xp+=300;if(months[k].c>=8)xp+=300}
+ let goalSt=8000,hits=0;
+ for(const d of Object.keys(S.steps).sort()){const n=S.steps[d];xp+=Math.floor(Math.min(n,30000)/1000)*3;if(n>=goalSt){xp+=30;if(++hits===7&&goalSt<15000){goalSt+=1000;hits=0}}}
+ return{xp,best,weeks,now,goalSt,hits};
+}
+function level(xp){let l=1,need=200;while(xp>=need){xp-=need;l++;need+=100}return{l,xp,need}}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function box(a,b){const d=el('div',null,'box'),l=el('div',null,'line');l.append(el('span',a),b);d.append(l);return d}
+
+function render(){
+ const{xp,best,weeks,now,goalSt,hits}=calc(),L=level(xp);
+ $('lvl').textContent='Уровень '+L.l;
+ $('rank').textContent=['Новичок','Любитель','Атлет','Боец','Титан','Легенда'][Math.min(5,Math.floor((L.l-1)/4))];
+ $('xp').textContent=L.xp+' / '+L.need+' XP до следующего уровня';
+ const plates=Math.floor(L.xp/L.need*10),col=['#d33a32','#1f5fd0','#e6ad17','#2c9150'];
+ const plate=i=>{const p=el('i');p.style.cssText=`height:${54-i*3.5}px;background:${col[i%4]}`;return p};
+ const side=Array.from({length:plates},(_,i)=>plate(i));
+ $('bar').replaceChildren(...side.map(p=>p.cloneNode()).reverse(),el('b'),el('span'),el('b'),...side);
+ $('bar').ariaLabel='Дисков на штанге: '+plates+' из 10';
+ const sel=$('ex').value;
+ const opts=()=>groups().filter(g=>g[1].length).map(([g,list])=>{const o=el('optgroup');o.label=g;o.append(...list.map(x=>{const n=el('option',nm(x));n.value=x;return n}));return o});
+ const was=$('ed').value;
+ $('ex').replaceChildren(...opts());$('ed').replaceChildren(...opts());
+ if(was)$('ed').value=was;
+ fill();$('edsave').disabled=!ready;
+ if(sel)$('ex').value=sel;
+ const W=weeks[week(Date.now())]||{days:new Set(),s:0,p:0,c:0};
+ const wes=S.log.filter(e=>week(e.t)===week(Date.now()));
+ $('must').replaceChildren(...MUST.flatMap(([g,list])=>[el('h3',g),...list.map(m=>{const v=done(wes,m);return box(nm(m[0]),el('small',v>=m[1]?'✓ Выполнено, +50 XP':v+' / '+m[1]+(m[2]?'':' подходов')))})]));
+ const val={v:W.days.size,s:W.s,p:W.p,c:W.c};
+ $('quests').replaceChildren(...Q.map(q=>{const v=Math.min(val[q[3]],q[1]),d=box(q[0],el('small',v>=q[1]?'Выполнено, +'+q[2]+' XP':v+' / '+q[1])),p=el('progress');p.max=q[1];p.value=v;d.append(p);return d}));
+ const recs=Object.entries(best).map(([n,b])=>{const base=n.replace(' (без веса)',''),d=box(nm(base)+n.slice(base.length),el('b','ур. '+b.lvl));d.append(el('small',(b.e.w?b.e.w+' кг'+(b.e.r?' × '+b.e.r:''):b.e.r+' повт.')+(b.lvl>1?', прогресс +'+Math.round(((b.e.w||b.e.r)/b.first-1)*100)+'%':'')+(base==='Жим лёжа'?', рабочий 60 кг':'')));return d});
+ const names=Object.keys(best).map(n=>n.replace(' (без веса)','')),known=allEx();
+ $('records').replaceChildren(...[...groups(),['Другие',names.filter(n=>!known.includes(n))]].flatMap(([g,list])=>{const r=list.flatMap(x=>recs.filter((_,i)=>names[i]===x));return r.length?[el('h3',g),...new Set(r)]:[]}));
+ $('log').replaceChildren(...[...S.log].reverse().slice(0,20).map(e=>{const x=el('button','Удалить','x');x.onclick=()=>{S.log=S.log.filter(i=>i.t!==e.t);save('Запись удалена')};return box(day(e.t).slice(5).split('-').reverse().join('.')+'  '+(e.c?(e.k||'Кардио')+' '+e.c+' мин':e.ex?nm(e.ex)+', '+(e.w?e.w+' кг × ':'')+e.r+(e.pr?' 🏆':''):'Визит в зал'),x)}));
+ const goal=(t,v,max,xpv)=>{const d=box(t,el('small',v>=max?'Выполнено, +'+xpv+' XP':v+' / '+max)),p=el('progress');p.max=max;p.value=Math.min(v,max);d.append(p);return d};
+ $('month').replaceChildren(goal('Дней в зале',now.days.size,12,300),goal('Кардио по 40 минут',now.c,8,300),...Object.entries(now.target).map(([n,t])=>box(nm(n)+': '+t+' кг',el('small',now.done[n]?'Выполнено, +150 XP':'+150 XP'))));
+ const st=S.steps[day(Date.now())]||0;
+ $('stv').textContent='Сегодня: '+st+' из '+goalSt+' шагов';$('stp').max=goalSt;$('stp').value=Math.min(st,goalSt);
+ $('stn').textContent=goalSt<15000?'До повышения цели: '+hits+' из 7 дней с выполненной целью':'Цель на максимуме: 15000';
+ $('delSt').hidden=S.steps[day(Date.now())]==null;
+ $('addSt').disabled=$('addC').disabled=!ready;
+ const came=S.log.some(e=>!e.ex&&!e.c&&day(e.t)===day(Date.now()));
+ $('visit').disabled=!ready||came;
+ $('visit').textContent=came?'Визит сегодня отмечен':'Я сегодня в зале (+50 XP)';
+ $('add').disabled=$('addEx').disabled=!ready;
+ cal();hero();$('exp').disabled=$('imp').disabled=!ready;
+}
+let pick=day(Date.now()),cm=pick.slice(0,7),today=pick;
+const tick=()=>{const t=day(Date.now());if(t===today)return;if(pick===today){pick=t;cm=t.slice(0,7)}today=t;render()};
+setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+function cal(){
+ $('today').textContent='Сегодня: '+new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+ const first=new Date(cm+'-01T00:00:00Z'),total=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+ $('mname').textContent=first.toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
+ const cells=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(n=>el('small',n));
+ for(let i=(first.getUTCDay()+6)%7;i>0;i--)cells.push(el('span'));
+ for(let n=1;n<=total;n++){
+  const k=cm+'-'+String(n).padStart(2,'0'),es=S.log.filter(e=>day(e.t)===k),b=el('button',n);
+  const bg=es.some(e=>!e.c)?'var(--acc)':es.length?'#2c9150':'transparent';
+  b.style.cssText=`padding:8px 0;background:${bg};color:${es.length?(bg==='var(--acc)'?'var(--on)':'#fff'):'var(--ink)'};border:2px solid ${k===pick?'var(--ink)':S.steps[k]!=null?'var(--line)':'transparent'}`;
+  if(k===today){b.style.boxShadow='0 0 0 3px #d33a32';b.setAttribute('aria-current','date')}
+  b.onclick=()=>{pick=k;cal()};cells.push(b);
+ }
+ $('grid').replaceChildren(...cells);
+ const es=S.log.filter(e=>day(e.t)===pick).sort((a,b)=>a.t-b.t);
+ const lines=es.map(e=>e.c?(e.k||'Кардио')+' '+e.c+' мин':e.ex?nm(e.ex)+': '+(e.w?e.w+' кг × ':'')+e.r:'Визит в зал');
+ if(S.steps[pick]!=null)lines.push('Шаги: '+S.steps[pick]);
+ $('dayinfo').replaceChildren(el('b',pick.split('-').reverse().join('.')),...(lines.length?lines:['Записей нет.']).map(t=>el('p',t)));
+ if(S.steps[pick]!=null){const x=el('button','Убрать шаги за этот день','x'),k=pick;x.onclick=()=>delSteps(k);$('dayinfo').append(x)}
+}
+const shift=n=>{const d=new Date(cm+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);cm=d.toISOString().slice(0,7);cal()};
+$('prev').onclick=()=>shift(-1);
+$('next').onclick=()=>shift(1);
+function hero(){
+ const n=G.map((g,i)=>S.log.filter(e=>e.c?i===3:e.ex&&gi(e.ex)===i).length),[a,b,c,d]=n.map(x=>1-Math.exp(-x/60));
+ const sw=26+16*b+8*c,arm=10+16*(a+b)/2,leg=14+16*c;
+ const line=(path,w)=>`<path d="${path}" fill="none" stroke="#d9a074" stroke-width="${w}" stroke-linecap="round"/>`;
+ const h=line('M100 55V82',16)+`<circle cx="100" cy="45" r="22" fill="#d9a074"/>`
+  +`<path d="M${100-sw} 80H${100+sw}L120 170H80Z" fill="#d9a074" stroke="#d9a074" stroke-width="${8+14*a}" stroke-linejoin="round"/>`
+  +line(`M${100-sw} 86L${80-sw} 170M${100+sw} 86L${120+sw} 170`,arm)
+  +line('M88 180L80 280M112 180L120 280',leg)
+  +'<path d="M78 162H122L126 200H105L100 188L95 200H74Z" fill="#1f5fd0"/>'
+  +`<path d="M88 118H112M90 134H110M92 150H108M100 110V156" stroke="#a86f49" stroke-width="3" opacity="${d}"/>`;
+ $('hero').innerHTML=h;
+ $('mus').replaceChildren(...G.map((g,i)=>{const v=Math.round([a,b,c,d][i]*100),x=box(g[0],el('small',v+'%, подходов: '+n[i])),p=el('progress');p.max=100;p.value=v;x.append(p);return x}));
+}
+function save(msg){
+ $('msg').textContent=msg;render();
+ const data=JSON.parse(JSON.stringify({custom:S.custom,steps:S.steps,weight:S.weight,names:S.names,grp:S.grp,log:S.log.map(({pr,...e})=>e)}));
+ saving=saving.then(async()=>{
+  if(ref)await ref.set(data);else localStorage.setItem('gymrpg',JSON.stringify(data));
+ }).catch(()=>{$('msg').textContent='Не удалось сохранить. Проверьте интернет и повторите.'});
+}
+const tabs=[...document.querySelectorAll('nav button')],pg=$('pages');
+const mark=()=>{const n=Math.round(pg.scrollLeft/(pg.clientWidth||1));tabs.forEach((t,i)=>{t.classList.toggle('on',i===n);t.setAttribute('aria-current',i===n)})};
+tabs.forEach((t,i)=>t.onclick=()=>pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'}));
+pg.addEventListener('scroll',mark,{passive:true});mark();
+$('visit').onclick=()=>{S.log.push({t:Date.now()});save('Визит засчитан, +50 XP')};
+$('add').onclick=()=>{
+ const w=+$('w').value||0,r=Math.floor(+$('r').value);
+ if(!(r>0)||w<0){$('msg').textContent='Укажите количество повторов.';return}
+ const before=level(calc().xp).l,e={t:Date.now(),ex:$('ex').value,w,r};
+ S.log.push(e);
+ const after=level(calc().xp).l;
+ save(after>before?'Новый уровень: '+after+'!':e.pr?'Новый рекорд! +100 XP':'Подход записан, +10 XP');
+};
+$('addEx').onclick=()=>{const n=$('new').value.trim();if(!n)return;if(allEx().some(x=>x===n||nm(x)===n)){$('msg').textContent='Такое упражнение уже есть.';return}S.custom.push(n);S.grp[n]=+$('newg').value;$('new').value='';save('Упражнение добавлено');$('ex').value=n};
+function fill(){const x=$('ed').value;if(!x)return;$('edn').value=nm(x);$('edg').value=gi(x)}
+$('ed').onchange=fill;
+$('edsave').onclick=()=>{const x=$('ed').value,n=$('edn').value.trim();if(!n)return;if(allEx().some(y=>y!==x&&(y===n||nm(y)===n))){$('msg').textContent='Такое название уже занято.';return}S.names[x]=n;S.grp[x]=+$('edg').value;save('Упражнение изменено')};
+
+$('addSt').onclick=()=>{const n=Math.floor(+$('st').value);if(!(n>=0)||$('st').value===''){$('msg').textContent='Введите число шагов.';return}S.steps[day(Date.now())]=n;$('st').value='';save('Шаги записаны')};
+const delSteps=k=>{if(!ready)return;delete S.steps[k];save('Шаги убраны')};
+$('exp').onclick=async()=>{$('bk').value=JSON.stringify(S,(k,v)=>k==='pr'?undefined:v);$('bk').select();try{await navigator.clipboard.writeText($('bk').value);$('msg').textContent='Копия скопирована'}catch(e){$('msg').textContent='Выделите текст в поле и скопируйте'}};
+let armed='';
+$('imp').onclick=()=>{let d;try{d=JSON.parse($('bk').value)}catch(e){}if(!d||!Array.isArray(d.log)){$('msg').textContent='Это не похоже на копию. Вставьте текст целиком.';return}if(armed!==$('bk').value){armed=$('bk').value;$('msg').textContent='Текущие записи заменятся. Нажмите ещё раз.';return}armed='';S={custom:[],log:[],steps:{},weight:{},...d};$('bk').value='';save('Записи восстановлены')};
+$('delSt').onclick=()=>delSteps(day(Date.now()));
+$('addC').onclick=()=>{const c=Math.floor(+$('c').value);if(!(c>0&&c<=600)){$('msg').textContent='Введите минуты кардио.';return}S.log.push({t:Date.now(),c,k:$('ck').value});$('c').value='';save('Кардио записано, +'+c+' XP')};
+(async()=>{
+ try{
+  const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user'),id=user&&await user.id();
+  let d;
+  if(id){ref=db.doc('data/users/'+id+'/state');const s=await ref.get();if(s.exists)d=s.data()}
+  else d=JSON.parse(localStorage.getItem('gymrpg')||'null');
+  if(d)S={custom:[],log:[],steps:{},weight:{},...JSON.parse(JSON.stringify(d))};
+  ready=true;$('msg').textContent='';
+ }catch(e){$('msg').textContent='Не удалось загрузить данные. Обновите страницу.'}
+ render();
+})();
+render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()</script>
+</body>
+</html>
