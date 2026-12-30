@@ -88,6 +88,8 @@ progress{display:none}
 #wm{position:fixed;z-index:-1;left:6%;right:6%;top:42%;font:italic 2.5rem/1.2 'Russo One',sans-serif;text-align:center;opacity:.13;pointer-events:none}
 .box{background:color-mix(in srgb,var(--card) 84%,transparent)}
 #qt{margin:10px 0 0;font-size:.9rem;font-style:italic}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badge.off{opacity:.5}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -477,6 +479,67 @@ const line=el('p');line.id='qt';document.querySelector('section').prepend(line);
 let i=Math.floor(Date.now()/864e5)%Q.length;
 const show=()=>{const[o,t,a]=Q[i];$('wm').textContent=o;line.textContent='«'+t+'» — '+a};
 show();setInterval(()=>{i=(i+1)%Q.length;show()},20000);
+})();
+</script>
+<script>
+(()=>{
+const make=h=>{const t=document.createElement('template');t.innerHTML=h;return t.content};
+const sec=[...document.querySelectorAll('section')];
+const ru=d=>d.split('-').reverse().slice(0,2).join('.');
+const txt=e=>(e.w?e.w+' кг × ':'')+e.r+(e.w?'':' повт.');
+const setsOf=x=>S.log.filter(e=>e.ex===x).sort((a,b)=>a.t-b.t);
+$('qt').after(make('<h2>Тренировка на сегодня</h2><div class="chips" id="wg"></div><div id="wl"></div>'));
+$('ex').after(make('<p id="last" class="mut"></p>'));
+sec[2].prepend(make('<h2>График упражнения</h2><div class="box"><select id="gx" aria-label="Упражнение для графика"></select><div id="gc"></div></div>'));
+sec[4].append(make('<h2>Достижения</h2><div id="ach"></div>'));
+let group=null;
+function hint(fill){
+ const x=$('ex').value,l=setsOf(x).at(-1);
+ $('last').textContent=l?'Прошлый раз '+ru(day(l.t))+': '+txt(l):'Это упражнение ещё не записывали.';
+ if(fill){$('w').value=l&&l.w?l.w:'';$('r').value=l?l.r:''}
+}
+function plan(){
+ $('wg').replaceChildren(...G.map((g,i)=>{const b=el('button',g[0],'x');b.style.cssText='width:100%;border:2px solid '+(group===i?'var(--acc)':'var(--line)');b.setAttribute('aria-pressed',group===i);b.onclick=()=>{group=group===i?null:i;plan()};return b}));
+ $('wl').replaceChildren(...(group===null?[]:groups()[group][1].map(x=>{
+  const n=setsOf(x).filter(e=>day(e.t)===day(Date.now())).length,l=setsOf(x).at(-1);
+  const b=el('button',(n>=3?'✓ ':'')+n+'/3','x'),d=box(nm(x),b);
+  d.append(el('small',l?'прошлый: '+txt(l):'новое'));
+  d.style.cursor='pointer';
+  d.onclick=()=>{$('ex').value=x;hint(true);$('ex').scrollIntoView({behavior:'smooth',block:'center'})};
+  return d})));
+}
+function chart(){
+ const sel=$('gx'),was=sel.value,list=[...new Set(S.log.filter(e=>e.ex).map(e=>e.ex))];
+ sel.replaceChildren(...list.map(x=>{const o=el('option',nm(x));o.value=x;return o}));
+ if(list.includes(was))sel.value=was;
+ sel.hidden=!list.length;
+ const x=sel.value,by={};
+ for(const e of setsOf(x))by[day(e.t)]=Math.max(by[day(e.t)]||0,e.w||e.r);
+ const d=Object.keys(by).slice(-20),v=d.map(k=>by[k]);
+ if(!v.length){$('gc').replaceChildren(el('p','График появится после первого подхода.','mut'));return}
+ const lo=Math.min(...v),span=Math.max(...v)-lo||1,pt=v.map((y,i)=>[v.length>1?10+i*280/(v.length-1):150,90-(y-lo)/span*70]);
+ $('gc').replaceChildren(make('<svg viewBox="0 0 300 100" role="img" aria-label="График" style="width:100%;color:var(--acc)"><polyline points="'+pt.join(' ')+'" fill="none" stroke="currentColor" stroke-width="3"/>'+pt.map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="4" fill="currentColor"/>').join('')+'</svg>'),el('small',ru(d[0])+': '+v[0]+' → '+ru(d.at(-1))+': '+v.at(-1)+(setsOf(x).some(e=>e.w)?' кг (лучший вес за день)':' повт. (лучшее за день)')));
+}
+function streaks(){
+ const w={};
+ for(const e of S.log)if(!e.c)(w[week(e.t)]||=new Set()).add(day(e.t));
+ const ok=Object.keys(w).filter(k=>w[k].size>=3).sort(),next=k=>new Date(Date.parse(k+'T00:00:00Z')+6048e5).toISOString().slice(0,10);
+ let best=0,run=0,prev='';
+ for(const k of ok){run=prev&&next(prev)===k?run+1:1;best=Math.max(best,run);prev=k}
+ const now=week(Date.now());
+ return{best,cur:prev&&(prev===now||next(prev)===now)?run:0};
+}
+function awards(){
+ const {best,cur}=streaks(),gym=new Set(S.log.filter(e=>!e.c).map(e=>day(e.t))).size,sets=S.log.filter(e=>e.ex),steps=Object.values(S.steps).reduce((a,n)=>a+n,0),bench=Math.max(0,S.base['Жим лёжа']||0,...setsOf('Жим лёжа').map(e=>e.w));
+ $('rank').textContent=$('rank').textContent.split(' · ')[0]+' · серия: '+cur+' нед.';
+ const A=[['🏁 Первый шаг','дней в зале',gym,1],['🔥 Завсегдатай','дней в зале',gym,50],['🏛 Сотня визитов','дней в зале',gym,100],['💪 Сто подходов','подходов',sets.length,100],['🦾 Тысяча подходов','подходов',sets.length,1000],['📈 Охотник за рекордами','рекордов',sets.filter(e=>e.pr).length,10],['🏋️ Жим 80 кг','кг',bench,80],['👑 Жим 100 кг','кг',bench,100],['📅 Месяц без пропусков','недель подряд по 3 визита',best,4],['⚡ Железная серия','недель подряд',best,10],['👟 100 000 шагов','шагов',steps,1e5],['🌍 Миллион шагов','шагов',steps,1e6],['❤️ Выносливый','минут кардио',S.log.reduce((a,e)=>a+(e.c||0),0),1000]];
+ $('ach').replaceChildren(...A.map(([n,u,v,max])=>{const d=box(n,el('b',v>=max?'✓':''));d.classList.add('badge');if(v<max)d.classList.add('off');d.append(el('small',Math.min(v,max)+' / '+max+' '+u));return d}));
+}
+const full=render;
+render=()=>{full();hint(false);plan();chart();awards()};
+$('ex').addEventListener('change',()=>hint(true));
+$('gx').onchange=chart;
+render();hint(true);
 })();
 </script>
 </body>
