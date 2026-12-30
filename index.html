@@ -113,6 +113,14 @@ progress::-moz-progress-bar{background:#d33a32}
 <div id="grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:8px 0"></div>
 <div id="dayinfo"></div></div>
 <h2>История</h2><div id="log"></div>
+<h2>Синхронизация</h2>
+<div class="box"><p id="sst">Не подключено.</p>
+<div id="sform"><div class="row"><input id="surl" placeholder="Project URL" aria-label="Project URL" autocapitalize="off"></div>
+<div class="row"><input id="skey" placeholder="Publishable key" aria-label="Publishable key" autocapitalize="off"></div>
+<div class="row"><input id="smail" type="email" placeholder="Почта" aria-label="Почта"></div>
+<div class="row"><input id="spass" type="password" placeholder="Пароль" aria-label="Пароль"></div>
+<div class="row"><button id="sin">Войти</button></div></div>
+<div class="row"><button id="sout" hidden>Выйти</button></div></div>
 <h2>Резервная копия</h2>
 <div class="box"><textarea id="bk" rows="4" aria-label="Текст копии" placeholder="Здесь появится копия. Для восстановления вставьте её сюда." style="width:100%;font:13px monospace;background:var(--card);color:var(--ink);user-select:text"></textarea>
 <div class="row"><button id="exp" disabled>Скопировать</button><button id="imp" disabled>Восстановить</button></div></div>
@@ -275,7 +283,7 @@ function totals(){
 document.querySelectorAll('.per').forEach(b=>b.onclick=()=>{per=b.dataset.p;totals()});
 function save(msg){
  $('msg').textContent=msg;render();
- const data=JSON.parse(JSON.stringify({custom:S.custom,steps:S.steps,weight:S.weight,names:S.names,grp:S.grp,base:S.base,work:S.work,log:S.log.map(({pr,...e})=>e)}));
+ const data=JSON.parse(JSON.stringify({custom:S.custom,steps:S.steps,weight:S.weight,names:S.names,grp:S.grp,base:S.base,work:S.work,del:S.del,stepT:S.stepT,cfgT:S.cfgT,log:S.log.map(({pr,...e})=>e)}));
  saving=saving.then(async()=>{
   if(ref)await ref.set(data);else localStorage.setItem('gymrpg',JSON.stringify(data));
  }).catch(()=>{$('msg').textContent='Не удалось сохранить. Проверьте интернет и повторите.'});
@@ -319,5 +327,67 @@ $('addC').onclick=()=>{const c=Math.floor(+$('c').value);if(!(c>0&&c<=600)){$('m
 render();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()</script>
+<script>
+(()=>{
+let cfg={},prev=null,token='',exp=0,queue=Promise.resolve();
+try{cfg=JSON.parse(localStorage.getItem('gymsync'))||{}}catch(e){}
+const keep=()=>localStorage.setItem('gymsync',JSON.stringify(cfg));
+const copy=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='pr'?undefined:v));
+const sets=o=>JSON.stringify([o.names,o.grp,o.base,o.work]);
+function track(){
+ const now=Date.now(),have=new Set(S.log.map(e=>e.t)),del=new Set(S.del||[]);
+ for(const e of prev.log)if(!have.has(e.t))del.add(e.t);
+ for(const t of have)del.delete(t);
+ S.del=[...del];S.stepT={...S.stepT};
+ for(const d of new Set([...Object.keys(S.steps),...Object.keys(prev.steps)]))if(S.steps[d]!==prev.steps[d])S.stepT[d]=now;
+ if(sets(S)!==sets(prev))S.cfgT=now;
+}
+function merge(a,b){
+ const del=new Set([...(a.del||[]),...(b.del||[])]),log=new Map([...(b.log||[]),...a.log].map(e=>[e.t,e]));
+ const steps={},stepT={};
+ for(const d of new Set([a,b].flatMap(x=>[...Object.keys(x.steps||{}),...Object.keys(x.stepT||{})]))){
+  const ta=(a.stepT||{})[d]||0,tb=(b.stepT||{})[d]||0,src=tb>ta||(tb===ta&&(a.steps||{})[d]==null)?b:a;
+  if((src.steps||{})[d]!=null)steps[d]=src.steps[d];
+  stepT[d]=Math.max(ta,tb);
+ }
+ const at=a.cfgT||0,bt=b.cfgT||0,pick=k=>at>bt?a[k]||{}:bt>at?b[k]||{}:{...b[k],...a[k]};
+ return{...b,...a,log:[...log.values()].filter(e=>!del.has(e.t)).sort((x,y)=>x.t-y.t),del:[...del],steps,stepT,
+  custom:[...new Set([...(a.custom||[]),...(b.custom||[])])],names:pick('names'),grp:pick('grp'),base:pick('base'),work:a.work||b.work,cfgT:Math.max(at,bt)};
+}
+async function api(path,opt={}){
+ const r=await fetch(cfg.url+path,{...opt,headers:{apikey:cfg.key,'Content-Type':'application/json',...(token&&!path.startsWith('/auth')?{Authorization:'Bearer '+token}:{}),...opt.headers}});
+ const t=await r.text();
+ if(!r.ok){const e=new Error(t);e.status=r.status;throw e}
+ return t?JSON.parse(t):null;
+}
+function session(d){token=d.access_token;exp=Date.now()+(d.expires_in-60)*1000;cfg.rt=d.refresh_token;cfg.uid=d.user.id;keep()}
+function ui(msg){$('sform').hidden=!!cfg.rt;$('sout').hidden=!cfg.rt;$('sst').textContent=msg||(cfg.rt?'Подключено: '+cfg.email:'Не подключено.')}
+function sync(){
+ queue=queue.then(async()=>{
+  if(!cfg.rt||!ready)return;
+  if(!token||Date.now()>exp)session(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:cfg.rt})}));
+  const rows=await api('/rest/v1/gym?select=data&user_id=eq.'+cfg.uid);
+  if(rows[0]){S=merge(S,rows[0].data);prev=copy(S);base_save('')}
+  await api('/rest/v1/gym?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:cfg.uid,data:copy(S)})});
+  ui('Синхронизировано в '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+ }).catch(e=>ui(e.status===400||e.status===401?'Вход устарел или отклонён: выйдите и войдите снова.':e.status===404?'Таблица не найдена: выполните SQL из инструкции.':'Нет связи с базой. Записи сохранены на устройстве.'));
+}
+const base_save=save;
+save=m=>{if(prev){track();prev=copy(S)}base_save(m);sync()};
+$('sin').onclick=async()=>{
+ const url=$('surl').value.trim().replace(/\/(rest\/v1)?\/?$/,''),key=$('skey').value.trim(),email=$('smail').value.trim();
+ let role='';try{role=JSON.parse(atob(key.split('.')[1])).role}catch(e){}
+ if(key.startsWith('sb_secret_')||role==='service_role')return ui('Это секретный ключ. Нужен publishable (или anon).');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))return ui('Project URL выглядит так: https://….supabase.co');
+ cfg={url,key,email};ui('Вхожу…');
+ try{session(await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password:$('spass').value})}));$('spass').value='';ui();sync()}
+ catch(e){cfg={};ui('Не получилось войти. Проверьте URL, ключ, почту и пароль.')}
+};
+$('sout').onclick=()=>{cfg={};token='';keep();ui()};
+const start=setInterval(()=>{if(!ready)return;clearInterval(start);prev=copy(S);ui();sync()},200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+})();
+</script>
 </body>
 </html>
