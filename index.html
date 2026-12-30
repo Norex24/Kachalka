@@ -514,10 +514,19 @@ function plan(){
   [['Ноги',['Приседания','Жим ногами','Ноги: разведение в стороны','Выпады']],['Плечи',['Плечи гантели','Плечи тренажёр','Плечи гриф','Плечи Хаммер']]],
   [['Пресс',['Скручивания','Планка (секунды)','Боковые мышцы пресса']]]];
  const inG=groups()[g][1];
- const parts=POOL[g].map(([title,pool])=>{const c=pool.filter(x=>inG.includes(x)),did=x=>mine.some(e=>e.ex===x),pick=[...c.filter(did),...c.filter(x=>!did(x))].slice(0,3);return[title,c.filter(x=>pick.includes(x))]});
+ const doneIds=[...new Set(mine.map(e=>e.ex))].filter(x=>inG.includes(x)),swapped={};
+ const KEY={'Грудь':/груд|жим|свед|бабочк|отжим|кроссовер/i,'Трицепс':/трицепс|брус|разгиб|француз/i,'Спина':/спин|тяга|подтяг|гиперэкст/i,'Бицепс':/бицепс|сгибан|молот/i,'Ноги':/ног|присед|выпад|икр|бедр|ягодиц|станов/i,'Плечи':/плеч|дельт|махи|шраг|армейск/i};
+ const muscle=x=>{const i=POOL[g].findIndex(p=>p[1].includes(x));if(i>=0)return i;const k=POOL[g].findIndex(p=>KEY[p[0]]?.test(nm(x)));return k>=0?k:0};
+ const parts=POOL[g].map(([title,pool],i)=>{
+  const list=pool.filter(x=>inG.includes(x)).slice(0,3);
+  for(const x of doneIds.filter(x=>muscle(x)===i&&!list.includes(x))){
+   let j=list.length-1;while(j>=0&&doneIds.includes(list[j]))j--;
+   if(j<0)list.push(x);else{swapped[x]=list[j];list[j]=x}
+  }
+  return[title,list]});
  const row=x=>{
   const n=mine.filter(e=>e.ex===x).length,l=setsOf(x).at(-1),d=box(nm(x),el('b',(n>=3?'✓ ':'')+n+'/3'));
-  d.append(el('small',l?'прошлый: '+txt(l):'новое'));
+  d.append(el('small',(swapped[x]?'вместо «'+nm(swapped[x])+'» · ':'')+(l?'прошлый: '+txt(l):'новое')));
   d.style.cursor='pointer';
   d.onclick=()=>{$('ex').value=x;hint(true);$('ex').scrollIntoView({behavior:'smooth',block:'center'})};
   return d};
