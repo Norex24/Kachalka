@@ -60,6 +60,31 @@ progress{appearance:none;-webkit-appearance:none;height:12px;border:0;border-rad
 progress::-webkit-progress-bar{background:var(--line)}
 progress::-webkit-progress-value{background:repeating-linear-gradient(115deg,#e0473f 0 8px,#b0241d 8px 16px)}
 progress::-moz-progress-bar{background:#d33a32}
+#mini{display:none}
+@media (min-width:1000px) and (min-height:521px){
+main{max-width:1400px}
+main>h1,main>p,main>#bar{width:100%;max-width:520px;align-self:center;text-align:center;margin-left:0;margin-right:0}
+nav{display:none}
+#pages{display:block;overflow-y:auto;columns:3;column-gap:8px;scrollbar-width:auto}
+section{overflow:visible;break-inside:auto;padding:0 12px 16px}
+section::before{content:attr(aria-label);display:block;font:1.3rem 'Russo One',sans-serif;text-transform:uppercase;color:var(--acc);margin:8px 0}
+.box{break-inside:avoid}
+}
+@media (max-height:520px) and (pointer:fine){
+nav,#pages,#rank{display:none}
+#mini{display:block;flex:1;min-height:0;overflow-y:auto;padding:0 12px 8px}
+#mini .box{padding:6px 10px;margin-bottom:6px;font-size:.9rem}
+}
+progress{display:none}
+.ring{flex:none;width:52px;height:52px}
+.ring circle{fill:none;stroke-width:5;stroke:var(--line)}
+.ring circle.on{stroke:#d33a32}
+.ring circle.full{stroke:#2c9150}
+.ring text{fill:var(--ink);font:600 10px Onest,sans-serif;text-anchor:middle;dominant-baseline:central}
+#stp+.ring,.ring.big{display:block;width:150px;height:150px;margin:8px auto}
+.ring.big text{font-size:9px}
+.line>span{flex:1}
+#mini .ring{width:36px;height:36px}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -74,6 +99,7 @@ progress::-moz-progress-bar{background:#d33a32}
 <div id="bar" role="img"></div>
 <p id="xp"></p>
 <p id="msg" aria-live="polite">Загружаю…</p>
+<div id="mini"></div>
 <nav><button>Зал</button><button>Цели</button><button>Рекорды</button><button>Календарь</button><button>Герой</button><button>Итоги</button></nav>
 <div id="pages"><section aria-label="Зал">
 <button id="visit" disabled>Я сегодня в зале (+50 XP)</button>
@@ -387,6 +413,50 @@ $('sout').onclick=()=>{cfg={};token='';keep();ui()};
 const start=setInterval(()=>{if(!ready)return;clearInterval(start);prev=copy(S);ui();sync()},200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setInterval(()=>{if(!document.hidden)sync()},60000);
+})();
+</script>
+<script>
+(()=>{
+const full=render;
+render=()=>{
+ full();
+ const t=day(Date.now()),es=S.log.filter(e=>week(e.t)===week(Date.now())),{goalSt}=calc(),st=S.steps[t]||0;
+ const came=S.log.some(e=>!e.c&&day(e.t)===t);
+ const left=MUST.flatMap(g=>g[1]).filter(m=>done(es,m)<m[1]);
+ $('mini').replaceChildren(box('Зал сегодня',el('b',came?'✓':'ещё нет')),box('Шаги',el('b',st+' / '+goalSt)),el('h3',left.length?'Осталось на неделе':'Всё на неделю выполнено'),...left.map(m=>box(nm(m[0]),el('small',done(es,m)+' / '+m[1]))));
+};
+render();
+})();
+</script>
+<script>
+(()=>{
+const C=2*Math.PI*17;
+const ring=(v,max,parts,label)=>{
+ const cls=v>=max?'full':'on',part=(cl,len,turn)=>`<circle class="${cl}" cx="20" cy="20" r="17" stroke-dasharray="${len} ${C}" transform="rotate(${turn-90} 20 20)"/>`;
+ let h='';
+ if(parts){const gap=max===1?0:max>15?1:3;for(let i=0;i<max;i++)h+=part(i<v?cls:'',C/max-gap,i*360/max)}
+ else h=part('',C,0)+(v>0?part(cls,C*Math.min(1,v/max),0):'');
+ const t=document.createElement('template');
+ t.innerHTML=`<svg class="ring" viewBox="0 0 40 40" role="img" aria-label="${v} из ${max}">${h}<text x="20" y="20">${label??Math.min(v,max)+'/'+max}</text></svg>`;
+ return t.content.firstChild;
+};
+const put=(b,r)=>{const l=b.querySelector('.line');l.querySelector('.ring')?.remove();l.prepend(r)};
+const full=render;
+render=()=>{
+ full();
+ const stp=$('stp'),st=S.steps[day(Date.now())]||0;
+ if(stp.nextElementSibling?.classList.contains('ring'))stp.nextElementSibling.remove();
+ const big=ring(st,+stp.max,false,Math.round(st/stp.max*100)+'%');big.classList.add('big');stp.after(big);
+ for(const p of document.querySelectorAll('.box>progress:not(#stp)')){
+  const percent=!!p.closest('#mus'),max=+p.max,v=Math.round(p.value);
+  put(p.parentNode,ring(v,max,!percent,percent?v+'%':null));
+ }
+ const es=S.log.filter(e=>week(e.t)===week(Date.now())),all=MUST.flatMap(g=>g[1]);
+ $('must').querySelectorAll('.box').forEach((b,i)=>put(b,ring(done(es,all[i]),all[i][1],true)));
+ const boxes=$('mini').querySelectorAll('.box'),left=all.filter(m=>done(es,m)<m[1]);
+ if(boxes.length){put(boxes[1],ring(st,+stp.max,false,Math.round(st/stp.max*100)+'%'));left.forEach((m,i)=>put(boxes[i+2],ring(done(es,m),m[1],true)))}
+};
+render();
 })();
 </script>
 </body>
