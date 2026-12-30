@@ -90,6 +90,25 @@ progress{display:none}
 #qt{margin:10px 0 0;font-size:.9rem;font-style:italic}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .badge.off{opacity:.5}
+/* карбон спорт */
+:root:root:root{color-scheme:dark;--bg:#101011;--card:#1c1c1e;--ink:#fff;--mut:#a9a9ae;--line:#3a3a3f;--acc:#ffd400;--on:#111}
+body{background:#111 repeating-linear-gradient(45deg,#1b1b1b 0 5px,#0e0e0e 5px 10px)}
+main::before,main::after{display:none}
+#plates{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#plates i{position:absolute;border-radius:50%;opacity:.3;background:radial-gradient(circle closest-side,#0000 15%,#ddd 16% 21%,currentColor 22% 62%,#0006 63% 70%,currentColor 71% 94%,#fff5 95% 98%,#0000 99%)}
+h1{font-style:italic;color:var(--acc)}
+h2::after{background:repeating-linear-gradient(115deg,#ffd400 0 7px,#111 7px 13px)}
+.box,.box:nth-child(n){border:0;border-left:6px solid #ffd400;border-radius:3px;background:#1c1c1eeb;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+button:not(.x):not(nav button):not(#grid button){background:#ffd400;color:#111;box-shadow:0 4px 0 #8f7700}
+.ring circle.on{stroke:#ffd400}
+#lr{position:absolute;right:14px;top:8px;width:88px;height:88px}
+#lr text{font:italic 700 15px 'Russo One',sans-serif}
+#lr circle.on,#lr circle.full{stroke:#ff3b30}
+@media (min-width:1000px) and (min-height:521px){#lr{right:calc(50% - 340px)}}
+.line>.cells{flex:none}
+.cells{flex:none;display:flex;gap:4px;align-items:center}
+.cells i{width:19px;height:9px;border-radius:2px;background:var(--line)}
+.cells i.on{background:var(--acc)}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -435,6 +454,7 @@ render();
 </script>
 <script>
 (()=>{
+window.cells=(v,max)=>{const c=el('span',null,'cells');c.setAttribute('role','img');c.setAttribute('aria-label',v+' из '+max);for(let i=0;i<max;i++)c.append(el('i',null,i<v?'on':''));return c};
 const C=2*Math.PI*17;
 const ring=(v,max,parts,label)=>{
  const cls=v>=max?'full':'on',part=(cl,len,turn)=>`<circle class="${cl}" cx="20" cy="20" r="17" stroke-dasharray="${len} ${C}" transform="rotate(${turn-90} 20 20)"/>`;
@@ -442,10 +462,11 @@ const ring=(v,max,parts,label)=>{
  if(parts){const gap=max===1?0:max>15?1:3;for(let i=0;i<max;i++)h+=part(i<v?cls:'',C/max-gap,i*360/max)}
  else h=part('',C,0)+(v>0?part(cls,C*Math.min(1,v/max),0):'');
  const t=document.createElement('template');
- t.innerHTML=`<svg class="ring" viewBox="0 0 40 40" role="img" aria-label="${v} из ${max}">${h}<text x="20" y="20">${label??Math.min(v,max)+'/'+max}</text></svg>`;
- return t.content.firstChild;
+ t.innerHTML=`<svg class="ring" viewBox="0 0 40 40" role="img" aria-label="${v} из ${max}">${h}<text x="20" y="20">${label??(parts&&max<=5?'':Math.min(v,max)+'/'+max)}</text></svg>`;
+ const svg=t.content.firstChild;if(parts&&max<=5){svg.dataset.v=v;svg.dataset.max=max}return svg;
 };
-const put=(b,r)=>{const l=b.querySelector('.line');l.querySelector('.ring')?.remove();l.prepend(r)};
+window.ring=ring;
+const put=(b,r)=>{const l=b.querySelector('.line');l.querySelector('.ring')?.remove();l.prepend(r);if(r.dataset.max){l.querySelector('small')?.remove();l.querySelector('.cells')?.remove();l.append(cells(+r.dataset.v,+r.dataset.max))}};
 const full=render;
 render=()=>{
  full();
@@ -525,8 +546,8 @@ function plan(){
   }
   return[title,list]});
  const row=x=>{
-  const n=mine.filter(e=>e.ex===x).length,l=setsOf(x).at(-1),d=box(nm(x),el('b',(n>=3?'✓ ':'')+n+'/3'));
-  d.append(el('small',(swapped[x]?'вместо «'+nm(swapped[x])+'» · ':'')+(l?'прошлый: '+txt(l):'новое')));
+  const n=mine.filter(e=>e.ex===x).length,l=setsOf(x).at(-1),d=box(nm(x),cells(n,3));
+  d.querySelector('.line').prepend(ring(n,3,true));d.append(el('small',(swapped[x]?'вместо «'+nm(swapped[x])+'» · ':'')+(l?'прошлый: '+txt(l):'новое')));
   d.style.cursor='pointer';
   d.onclick=()=>{$('ex').value=x;hint(true);$('ex').scrollIntoView({behavior:'smooth',block:'center'})};
   return d};
@@ -568,6 +589,26 @@ render=()=>{full();hint(false);plan();chart();awards()};
 $('ex').addEventListener('change',()=>hint(true));
 $('gx').onchange=chart;
 render();hint(true);
+})();
+</script>
+<script>
+(()=>{
+const bg=document.createElement('div');bg.id='plates';bg.setAttribute('aria-hidden','true');
+for(const [x,y,d,c] of [[72,-4,190,'#e0332b'],[-18,22,150,'#1f6fe0'],[68,40,110,'#1f6fe0'],[-8,58,90,'#e6ad17'],[55,68,240,'#e0332b'],[-22,78,210,'#1f6fe0'],[30,30,60,'#2c9150'],[82,24,54,'#e6ad17'],[34,90,80,'#2c9150']]){
+ const i=document.createElement('i');i.style.cssText=`left:${x}%;top:${y}%;width:${d}px;height:${d}px;color:${c}`;bg.append(i)}
+document.querySelector('main').prepend(bg);
+const full=render;
+render=()=>{
+ full();
+ const L=level(calc().xp),f=Math.floor(L.xp/L.need*10),C=2*Math.PI*17;
+ let h='';
+ for(let i=0;i<10;i++)h+=`<circle class="${i<f?'on':''}" cx="20" cy="20" r="17" stroke-dasharray="${C/10-2} ${C}" transform="rotate(${i*36-90} 20 20)"/>`;
+ $('lr')?.remove();
+ const t=document.createElement('template');
+ t.innerHTML=`<svg id="lr" class="ring" viewBox="0 0 40 40" role="img" aria-label="Уровень ${L.l}, заполнено ${f} из 10">${h}<text x="20" y="20">${L.l}</text></svg>`;
+ $('xp').before(t.content);
+};
+render();
 })();
 </script>
 </body>
