@@ -85,6 +85,9 @@ progress{display:none}
 .ring.big text{font-size:9px}
 .line>span{flex:1}
 #mini .ring{width:36px;height:36px}
+#wm{position:fixed;z-index:-1;left:6%;right:6%;top:42%;font:italic 2.5rem/1.2 'Russo One',sans-serif;text-align:center;opacity:.13;pointer-events:none}
+.box{background:color-mix(in srgb,var(--card) 84%,transparent)}
+#qt{margin:10px 0 0;font-size:.9rem;font-style:italic}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -457,6 +460,23 @@ render=()=>{
  if(boxes.length){put(boxes[1],ring(st,+stp.max,false,Math.round(st/stp.max*100)+'%'));left.forEach((m,i)=>put(boxes[i+2],ring(done(es,m),m[1],true)))}
 };
 render();
+})();
+</script>
+<div id="wm" aria-hidden="true"></div>
+<script>
+(()=>{
+const Q=[
+['Work like hell.','Паши изо всех сил.','Арнольд Шварценеггер'],
+['Don’t be afraid to fail.','Не бойся потерпеть неудачу.','Арнольд Шварценеггер'],
+['Trust yourself.','Верь в себя.','Арнольд Шварценеггер'],
+['You miss 100% of the shots you don’t take.','Не бросил по воротам, значит, точно не забил.','Уэйн Гретцки'],
+['I can’t accept not trying.','Я не могу смириться с тем, что не попробовал.','Майкл Джордан'],
+['Citius, Altius, Fortius','Быстрее, выше, сильнее.','девиз Олимпийских игр']];
+document.querySelector('main').append($('wm'));
+const line=el('p');line.id='qt';document.querySelector('section').prepend(line);
+let i=Math.floor(Date.now()/864e5)%Q.length;
+const show=()=>{const[o,t,a]=Q[i];$('wm').textContent=o;line.textContent='«'+t+'» — '+a};
+show();setInterval(()=>{i=(i+1)%Q.length;show()},20000);
 })();
 </script>
 </body>
