@@ -492,6 +492,7 @@ $('qt').after(make('<h2>Тренировка на сегодня</h2><div class=
 $('ex').after(make('<p id="last" class="mut"></p>'));
 sec[2].prepend(make('<h2>График упражнения</h2><div class="box"><select id="gx" aria-label="Упражнение для графика"></select><div id="gc"></div></div>'));
 sec[4].append(make('<h2>Достижения</h2><div id="ach"></div>'));
+G[0][1].push('Брусья','Разгибания гантели над головой');G[1][1].push('Тяга гантели в наклоне','Молотки с гантелями');G[2][1].push('Выпады');
 let group=null;
 function hint(fill){
  const x=$('ex').value,l=setsOf(x).at(-1);
@@ -508,19 +509,19 @@ function plan(){
  const NAMES=['Грудь и трицепс','Спина и бицепс + кардио','Ноги и плечи','Кардио и пресс'];
  $('wg').replaceChildren(...NAMES.map((n,i)=>{const b=el('button',(trained(i)?'✓ ':'')+n,'x');b.style.cssText='width:100%;border:2px solid '+(g===i?'var(--acc)':'var(--line)');b.setAttribute('aria-pressed',g===i);b.disabled=locked!=null&&locked!==i;b.onclick=()=>{group=i;plan()};return b}));
  if(g==null){$('wl').replaceChildren(el('p','Все четыре тренировки недели выполнены. Сегодня отдых.','mut'));return}
- const POOL=[[['Жим лёжа','Грудь с гантелями'],['Разведение','Хаммер','Грудь уебанский'],['Трицепс','Французский']],
-  [['Подтягивания с весом','Спина на руки'],['Спина тренажёр'],['Бицепс','Бицепс гриф']],
-  [['Приседания','Жим ногами'],['Плечи гантели','Плечи гриф','Плечи тренажёр','Плечи Хаммер'],['Ноги: разведение в стороны']],
-  [['Скручивания'],['Планка (секунды)'],['Боковые мышцы пресса']]];
- const inG=groups()[g][1],list=[];
- for(const slot of POOL[g]){const c=slot.filter(x=>inG.includes(x)),done=c.find(x=>mine.some(e=>e.ex===x));if(c.length)list.push(done||c[0])}
- for(const x of inG)if(list.length<3&&!list.includes(x))list.push(x);
- const rows=list.map(x=>{
+ const POOL=[[['Грудь',['Жим лёжа','Хаммер','Разведение','Грудь с гантелями','Грудь уебанский']],['Трицепс',['Трицепс','Брусья','Разгибания гантели над головой','Французский']]],
+  [['Спина',['Подтягивания с весом','Спина тренажёр','Спина на руки','Тяга гантели в наклоне']],['Бицепс',['Бицепс','Бицепс гриф','Молотки с гантелями']]],
+  [['Ноги',['Приседания','Жим ногами','Ноги: разведение в стороны','Выпады']],['Плечи',['Плечи гантели','Плечи тренажёр','Плечи гриф','Плечи Хаммер']]],
+  [['Пресс',['Скручивания','Планка (секунды)','Боковые мышцы пресса']]]];
+ const inG=groups()[g][1];
+ const parts=POOL[g].map(([title,pool])=>{const c=pool.filter(x=>inG.includes(x)),did=x=>mine.some(e=>e.ex===x),pick=[...c.filter(did),...c.filter(x=>!did(x))].slice(0,3);return[title,c.filter(x=>pick.includes(x))]});
+ const row=x=>{
   const n=mine.filter(e=>e.ex===x).length,l=setsOf(x).at(-1),d=box(nm(x),el('b',(n>=3?'✓ ':'')+n+'/3'));
   d.append(el('small',l?'прошлый: '+txt(l):'новое'));
   d.style.cursor='pointer';
   d.onclick=()=>{$('ex').value=x;hint(true);$('ex').scrollIntoView({behavior:'smooth',block:'center'})};
-  return d});
+  return d};
+ const rows=parts.flatMap(([title,list])=>[el('h3',title),...list.map(row)]);
  if(g===1||g===3){
   const m=S.log.filter(e=>e.c&&day(e.t)===today).reduce((a,e)=>a+e.c,0),d=box('Кардио 40 минут',el('b',(m>=40?'✓ ':'')+m+'/40'));
   d.style.cursor='pointer';d.onclick=()=>$('c').scrollIntoView({behavior:'smooth',block:'center'});rows.push(d)}
