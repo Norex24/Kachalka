@@ -499,14 +499,32 @@ function hint(fill){
  if(fill){$('w').value=l&&l.w?l.w:'';$('r').value=l?l.r:''}
 }
 function plan(){
- $('wg').replaceChildren(...G.map((g,i)=>{const b=el('button',g[0],'x');b.style.cssText='width:100%;border:2px solid '+(group===i?'var(--acc)':'var(--line)');b.setAttribute('aria-pressed',group===i);b.onclick=()=>{group=group===i?null:i;plan()};return b}));
- $('wl').replaceChildren(...(group===null?[]:groups()[group][1].map(x=>{
-  const n=setsOf(x).filter(e=>day(e.t)===day(Date.now())).length,l=setsOf(x).at(-1);
-  const b=el('button',(n>=3?'✓ ':'')+n+'/3','x'),d=box(nm(x),b);
+ const today=day(Date.now()),sets=S.log.filter(e=>e.ex),mine=sets.filter(e=>day(e.t)===today);
+ const past=S.log.filter(e=>week(e.t)===week(Date.now())&&day(e.t)!==today);
+ const trained=g=>past.some(e=>e.ex&&gi(e.ex)===g)||(g===3&&past.some(e=>e.c&&!past.some(x=>x.ex&&day(x.t)===day(e.t))));
+ const locked=mine.map(e=>gi(e.ex)).find(g=>g<4);
+ const auto=[0,1,2,3].find(g=>!trained(g));
+ const g=locked??group??auto;
+ const NAMES=['Грудь и трицепс','Спина и бицепс + кардио','Ноги и плечи','Кардио и пресс'];
+ $('wg').replaceChildren(...NAMES.map((n,i)=>{const b=el('button',(trained(i)?'✓ ':'')+n,'x');b.style.cssText='width:100%;border:2px solid '+(g===i?'var(--acc)':'var(--line)');b.setAttribute('aria-pressed',g===i);b.disabled=locked!=null&&locked!==i;b.onclick=()=>{group=i;plan()};return b}));
+ if(g==null){$('wl').replaceChildren(el('p','Все четыре тренировки недели выполнены. Сегодня отдых.','mut'));return}
+ const POOL=[[['Жим лёжа','Грудь с гантелями'],['Разведение','Хаммер','Грудь уебанский'],['Трицепс','Французский']],
+  [['Подтягивания с весом','Спина на руки'],['Спина тренажёр'],['Бицепс','Бицепс гриф']],
+  [['Приседания','Жим ногами'],['Плечи гантели','Плечи гриф','Плечи тренажёр','Плечи Хаммер'],['Ноги: разведение в стороны']],
+  [['Скручивания'],['Планка (секунды)'],['Боковые мышцы пресса']]];
+ const inG=groups()[g][1],list=[];
+ for(const slot of POOL[g]){const c=slot.filter(x=>inG.includes(x)),done=c.find(x=>mine.some(e=>e.ex===x));if(c.length)list.push(done||c[0])}
+ for(const x of inG)if(list.length<3&&!list.includes(x))list.push(x);
+ const rows=list.map(x=>{
+  const n=mine.filter(e=>e.ex===x).length,l=setsOf(x).at(-1),d=box(nm(x),el('b',(n>=3?'✓ ':'')+n+'/3'));
   d.append(el('small',l?'прошлый: '+txt(l):'новое'));
   d.style.cursor='pointer';
   d.onclick=()=>{$('ex').value=x;hint(true);$('ex').scrollIntoView({behavior:'smooth',block:'center'})};
-  return d})));
+  return d});
+ if(g===1||g===3){
+  const m=S.log.filter(e=>e.c&&day(e.t)===today).reduce((a,e)=>a+e.c,0),d=box('Кардио 40 минут',el('b',(m>=40?'✓ ':'')+m+'/40'));
+  d.style.cursor='pointer';d.onclick=()=>$('c').scrollIntoView({behavior:'smooth',block:'center'});rows.push(d)}
+ $('wl').replaceChildren(el('p','Сегодня: '+NAMES[g]),...rows);
 }
 function chart(){
  const sel=$('gx'),was=sel.value,list=[...new Set(S.log.filter(e=>e.ex).map(e=>e.ex))];
