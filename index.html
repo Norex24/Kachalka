@@ -109,6 +109,19 @@ button:not(.x):not(nav button):not(#grid button){background:#ffd400;color:#111;b
 .cells{flex:none;display:flex;gap:4px;align-items:center}
 .cells i{width:19px;height:9px;border-radius:2px;background:var(--line)}
 .cells i.on{background:var(--acc)}
+#home{position:relative}#home h1{margin-top:4px}
+#got,#icons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#got div{background:#1c1c1eeb;border:2px solid var(--acc);border-radius:14px;padding:8px 4px;text-align:center;font-size:.72rem}
+#got b{display:block;font-size:1.8rem}
+#icons{gap:22px 12px;padding-top:12px}
+#icons button{background:none!important;box-shadow:none!important;color:var(--ink)!important;padding:0;text-transform:none;font-size:.85rem}
+#icons span{display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0 auto 6px;border-radius:20px;font-size:2.3rem;box-shadow:0 5px 12px #0008}
+section.app{display:none}
+main.inapp #pages>section{display:none}
+main.inapp #pages>section.open{display:block}
+main.inapp section.open::before{content:attr(aria-label);display:block;font:italic 1.6rem 'Russo One',sans-serif;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+@media (min-width:1000px) and (min-height:521px){section.app{display:block}#menu{display:none}#home #lr{right:14px;top:36px}}
+@media (max-height:520px) and (pointer:fine){#pages{display:flex}#pages>section:not(#home){display:none!important}#got,#got-t,#qt{display:none}}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -609,6 +622,37 @@ render=()=>{
  $('xp').before(t.content);
 };
 render();
+})();
+</script>
+<script>
+(()=>{
+const main=document.querySelector('main'),pages=$('pages'),apps=[...pages.children],nav=document.querySelector('nav');
+const make=(id,label)=>{const x=document.createElement('section');x.id=id;x.setAttribute('aria-label',label);return x};
+const home=make('home','Главная'),menu=make('menu','Меню'),h=el('h2','Открытые достижения'),got=el('div');
+h.id='got-t';got.id='got';
+home.append($('today'),$('lvl'),$('rank'),$('bar'),$('xp'),$('mini'),h,got,$('qt'));
+apps.forEach(a=>a.classList.add('app'));
+pages.prepend(home,menu);
+const icons=el('div');icons.id='icons';menu.append(icons);
+const look={'Зал':['🏋️','#b3261e'],'Цели':['🎯','#1f6fe0'],'Рекорды':['🏆','#b88a00'],'Календарь':['📅','#2c9150'],'Герой':['💪','#7a3fb0'],'Итоги':['📊','#0e7c86']};
+const tab=(t,fn)=>{const b=el('button',t);b.onclick=fn;return b};
+const mark=()=>{const n=Math.round(pages.scrollLeft/(pages.clientWidth||1));[...nav.children].forEach((b,i)=>b.classList.toggle('on',i===n))};
+const go=i=>pages.scrollTo({left:i*pages.clientWidth,behavior:'smooth'});
+function tabs(){nav.replaceChildren(tab('Главная',()=>go(0)),tab('Меню',()=>go(1)));mark()}
+window.openApp=name=>{
+ const a=apps.find(x=>x.getAttribute('aria-label')===name);
+ apps.forEach(x=>x.classList.toggle('open',x===a));main.classList.add('inapp');pages.scrollLeft=0;a.scrollTop=0;
+ const back=tab('‹ Меню',()=>{main.classList.remove('inapp');tabs();pages.scrollLeft=pages.clientWidth;mark()});back.classList.add('on');nav.replaceChildren(back);
+};
+for(const a of apps){const n=a.getAttribute('aria-label'),[e,c]=look[n],b=tab('',()=>openApp(n)),i=el('span',e);i.style.background=c;b.append(i,n);icons.append(b)}
+pages.addEventListener('scroll',()=>{if(!main.classList.contains('inapp'))mark()},{passive:true});
+const full=render;
+render=()=>{
+ full();
+ const list=[...$('ach').children].filter(d=>!d.classList.contains('off')).map(d=>{const t=d.querySelector('.line span').textContent,k=t.indexOf(' '),c=el('div');c.append(el('b',t.slice(0,k)),t.slice(k+1));return c});
+ got.replaceChildren(...(list.length?list:[el('p','Отметьте визит в зал, и откроется первое.','mut')]));
+};
+tabs();render();
 })();
 </script>
 </body>
